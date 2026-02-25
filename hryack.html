@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mellstroy Translator — florpznost</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      transition: background 0.2s ease, color 0.2s, border-color 0.2s;
+    }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: var(--bg);
+      color: var(--text);
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    :root {
+      --bg: #0b0f17;
+      --surface: #1a1f2d;
+      --text: #ffffff;
+      --accent: #b388ff;
+      --border: #2e3a4e;
+      --glow: rgba(179, 136, 255, 0.4);
+    }
+
+    /* Новые темы */
+    [data-theme="dark"] { --bg: #0b0f17; --surface: #1a1f2d; --text: #ffffff; --accent: #b388ff; --border: #2e3a4e; --glow: rgba(179, 136, 255, 0.4); }
+    [data-theme="light"] { --bg: #f0f2f5; --surface: #ffffff; --text: #1a1e2b; --accent: #7c4dff; --border: #d0d9e8; --glow: rgba(124, 77, 255, 0.3); }
+    [data-theme="purple"] { --bg: #1c1026; --surface: #2d1b3a; --text: #f0d5ff; --accent: #d4a5ff; --border: #5e3c7a; --glow: rgba(212, 165, 255, 0.5); }
+    [data-theme="green"] { --bg: #0e1f12; --surface: #1d3323; --text: #d9f0da; --accent: #8bff9e; --border: #3b6e4b; --glow: rgba(139, 255, 158, 0.4); }
+    [data-theme="toxic"] { --bg: #1a0f0f; --surface: #2f1c1c; --text: #ffcaca; --accent: #ff7171; --border: #a54545; --glow: rgba(255, 113, 113, 0.5); }
+    [data-theme="ocean"] { --bg: #0a1a2b; --surface: #1c3a5a; --text: #b3e5ff; --accent: #4ec0e9; --border: #2b5f8a; --glow: rgba(78, 192, 233, 0.4); }
+    [data-theme="sunset"] { --bg: #2b1a1a; --surface: #4a2e2e; --text: #ffd7b3; --accent: #ff9966; --border: #b35e3a; --glow: rgba(255, 153, 102, 0.4); }
+    [data-theme="forest"] { --bg: #1a2b1a; --surface: #2e4a2e; --text: #d7ffb3; --accent: #99cc66; --border: #5e8a3a; --glow: rgba(153, 204, 102, 0.4); }
+    [data-theme="midnight"] { --bg: #0a0a1a; --surface: #1a1a3a; --text: #b3b3ff; --accent: #6666ff; --border: #3a3a8a; --glow: rgba(102, 102, 255, 0.4); }
+    [data-theme="candy"] { --bg: #2a1a2a; --surface: #4a2e4a; --text: #ffb3ff; --accent: #ff66ff; --border: #b33ab3; --glow: rgba(255, 102, 255, 0.4); }
+
+    .pig-side {
+      position: fixed;
+      top: 0;
+      bottom: 0;
+      width: 80px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-around;
+      align-items: center;
+      padding: 20px 0;
+      pointer-events: none;
+      z-index: 10;
+      font-size: 2rem;
+      text-shadow: 0 0 10px var(--accent);
+    }
+
+    .pig-left {
+      left: 10px;
+    }
+
+    .pig-right {
+      right: 10px;
+    }
+
+    .pig-side span {
+      animation: float 3s ease-in-out infinite;
+      opacity: 0.8;
+      transform-origin: center;
+      filter: drop-shadow(0 0 5px var(--accent));
+      will-change: transform;
+    }
+
+    .pig-side span:nth-child(even) {
+      animation-delay: 1.5s;
+      font-size: 2.5rem;
+    }
+
+    .pig-side span:nth-child(3n) {
+      animation-delay: 0.7s;
+      font-size: 2.2rem;
+    }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0) rotate(0deg); }
+      50% { transform: translateY(-10px) rotate(5deg); }
+    }
+
+    .card {
+      background: var(--surface);
+      border-radius: 2.5rem 1rem 2.5rem 1rem;
+      padding: 2.5rem 2rem;
+      width: min(90vw, 700px);
+      box-shadow: 0 20px 40px var(--glow), 0 0 0 2px var(--accent) inset;
+      border: 2px solid var(--border);
+      position: relative;
+      z-index: 20;
+      margin: 0 60px;
+    }
+
+    h1 {
+      font-size: 3.2rem;
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      text-transform: uppercase;
+      line-height: 1;
+      margin-bottom: 0.5rem;
+      word-break: break-word;
+      filter: drop-shadow(0 4px 0 var(--accent));
+      cursor: pointer;
+      display: inline-block;
+    }
+
+    .secret-hint {
+      font-size: 0.8rem;
+      opacity: 0.5;
+      margin-left: 1rem;
+      font-style: italic;
+    }
+
+    .sub {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-bottom: 2rem;
+      border-bottom: 3px dashed var(--accent);
+      padding-bottom: 1rem;
+    }
+
+    .theme-panel {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      max-width: 280px;
+    }
+
+    .theme-btn {
+      width: 35px;
+      height: 35px;
+      border-radius: 35px;
+      border: 2px solid var(--border);
+      cursor: pointer;
+      background: var(--btn-color);
+      transition: transform 0.1s, border-color 0.1s;
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+    .theme-btn:hover { transform: scale(1.1); border-color: white; }
+
+    textarea {
+      width: 100%;
+      background: var(--bg);
+      border: 3px solid var(--border);
+      border-radius: 2rem 1rem 2rem 1rem;
+      padding: 1.2rem 1.5rem;
+      font-size: 1.5rem;
+      color: var(--text);
+      resize: vertical;
+      font-weight: 600;
+      margin: 1.5rem 0 0.8rem;
+    }
+    textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 15px var(--glow); }
+
+    .output-area {
+      background: var(--bg);
+      border-radius: 1rem 2rem 1rem 2rem;
+      padding: 1.2rem 1.5rem;
+      font-size: 2rem;
+      font-weight: bold;
+      border: 3px solid var(--accent);
+      margin: 1rem 0 1.5rem;
+      word-break: break-word;
+      min-height: 5rem;
+      display: flex;
+      align-items: center;
+      box-shadow: inset 0 0 10px var(--glow);
+    }
+
+    .actions {
+      display: flex;
+      gap: 1rem;
+      flex-wrap: wrap;
+      margin: 1.8rem 0;
+    }
+
+    button {
+      background: transparent;
+      border: 3px solid var(--accent);
+      color: var(--text);
+      font-weight: 800;
+      font-size: 1.2rem;
+      padding: 0.8rem 1.8rem;
+      border-radius: 3rem 0.5rem 3rem 0.5rem;
+      cursor: pointer;
+      transition: 0.1s linear;
+      text-transform: uppercase;
+      flex: 1 0 auto;
+      box-shadow: 0 5px 0 var(--border);
+      will-change: transform;
+    }
+    button:hover { background: var(--accent); color: black; transform: translateY(-3px); box-shadow: 0 8px 0 var(--border); }
+    button:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--border); }
+
+    .melldrops {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.8rem 1.5rem;
+      justify-content: center;
+      margin-top: 2rem;
+      font-size: 1.2rem;
+      font-weight: 600;
+      border-top: 3px dotted var(--accent);
+      padding-top: 1.8rem;
+    }
+    
+    .melldrops span {
+      background: var(--bg);
+      padding: 0.3rem 1rem;
+      border-radius: 3rem;
+      border: 2px solid var(--accent);
+      transform: rotate(-1deg);
+      filter: drop-shadow(0 2px 0 var(--border));
+      cursor: pointer;
+      transition: 0.2s;
+      will-change: transform;
+    }
+
+    .melldrops span:hover {
+      transform: scale(1.1) rotate(0deg);
+      background: var(--accent);
+      color: black;
+      border-color: var(--text);
+    }
+
+    footer {
+      margin-top: 1rem;
+      font-size: 1rem;
+      opacity: 0.9;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .audio-note {
+      background: var(--accent);
+      color: black;
+      padding: 0.3rem 1rem;
+      border-radius: 3rem;
+      font-weight: bold;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .audio-note:hover {
+      transform: scale(1.05);
+      filter: brightness(1.2);
+    }
+
+    .rain-container {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 100;
+      overflow: hidden;
+    }
+
+    .rain-emoji {
+      position: absolute;
+      font-size: 2rem;
+      animation: fall linear forwards;
+      filter: drop-shadow(0 0 10px var(--accent));
+      z-index: 100;
+      will-change: transform;
+    }
+
+    @keyframes fall {
+      to {
+        transform: translateY(100vh) rotate(360deg);
+      }
+    }
+
+    .secret-corner {
+      position: fixed;
+      bottom: 20px;
+      left: 20px;
+      width: 50px;
+      height: 50px;
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      z-index: 999;
+      opacity: 0.1;
+      transition: opacity 0.3s;
+      font-size: 2rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--accent);
+      text-shadow: 0 0 10px var(--accent);
+    }
+
+    .secret-corner:hover {
+      opacity: 0.8;
+    }
+
+    .secret-corner:active {
+      transform: scale(0.9);
+    }
+
+    .music-controls {
+      display: flex;
+      gap: 0.5rem;
+      margin: 1rem 0;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .music-btn {
+      background: transparent;
+      border: 2px solid var(--accent);
+      color: var(--text);
+      font-size: 0.9rem;
+      padding: 0.3rem 1rem;
+      border-radius: 2rem;
+      cursor: pointer;
+      opacity: 0.8;
+    }
+
+    .music-btn:hover {
+      background: var(--accent);
+      color: black;
+    }
+
+    .file-input {
+      margin: 10px 0;
+      text-align: center;
+    }
+
+    .file-label {
+      background: var(--accent);
+      color: black;
+      padding: 0.5rem 1rem;
+      border-radius: 2rem;
+      cursor: pointer;
+      display: inline-block;
+      font-weight: bold;
+      border: 2px solid var(--border);
+    }
+
+    .file-label:hover {
+      filter: brightness(1.2);
+    }
+
+    input[type="file"] {
+      display: none;
+    }
+
+    .now-playing {
+      font-size: 0.8rem;
+      margin-top: 0.5rem;
+      opacity: 0.7;
+      text-align: center;
+      word-break: break-word;
+    }
+
+    .rain-hint {
+      font-size: 0.8rem;
+      opacity: 0.6;
+      text-align: center;
+      margin-bottom: 0.5rem;
+      font-style: italic;
+    }
+
+    .am-button {
+      background: var(--accent);
+      color: black;
+      border: 2px solid var(--border);
+      padding: 0.3rem 1rem;
+      border-radius: 2rem;
+      font-weight: bold;
+      cursor: pointer;
+      margin: 0.5rem auto;
+      display: inline-block;
+    }
+
+    .theme-selector {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.5rem;
+      margin-top: 0.5rem;
+    }
+
+    .theme-row {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    @media (max-width: 800px) {
+      .pig-side {
+        width: 40px;
+        font-size: 1.5rem;
+      }
+      .card {
+        margin: 0 30px;
+      }
+    }
+  </style>
+</head>
+<body data-theme="dark">
+  <div class="pig-side pig-left">
+    <span>🐷</span>
+    <span>🐗</span>
+    <span>🐖</span>
+    <span>🐽</span>
+    <span>🐷</span>
+    <span>🐗</span>
+    <span>🐖</span>
+    <span>🐽</span>
+    <span>🐷</span>
+    <span>🐗</span>
+    <span>🐖</span>
+    <span>🐽</span>
+  </div>
+  
+  <div class="pig-side pig-right">
+    <span>🐗</span>
+    <span>🐷</span>
+    <span>🐽</span>
+    <span>🐖</span>
+    <span>🐗</span>
+    <span>🐷</span>
+    <span>🐽</span>
+    <span>🐖</span>
+    <span>🐗</span>
+    <span>🐷</span>
+    <span>🐽</span>
+    <span>🐖</span>
+  </div>
+
+  <div class="rain-container" id="rainContainer"></div>
+
+  <!-- Скрытая секретная кнопка -->
+  <button class="secret-corner" id="secretCornerBtn">🐗</button>
+
+  <div class="card">
+    <div style="display: flex; align-items: center; flex-wrap: wrap;">
+      <h1 id="secretTrigger">Mellstroy → florpznost</h1>
+      <span class="secret-hint">(🔍 найди секретную кнопку)</span>
+    </div>
+    
+    <div class="sub">
+      <span class="audio-note" id="musicNote">🎵 загрузи музыку 🎵</span>
+      <div class="theme-panel">
+        <div class="theme-row">
+          <div class="theme-btn" style="--btn-color: #0b0f17" data-theme="dark" title="dark"></div>
+          <div class="theme-btn" style="--btn-color: #f0f2f5" data-theme="light" title="light"></div>
+          <div class="theme-btn" style="--btn-color: #d4a5ff" data-theme="purple" title="purple"></div>
+          <div class="theme-btn" style="--btn-color: #8bff9e" data-theme="green" title="green"></div>
+          <div class="theme-btn" style="--btn-color: #ff7171" data-theme="toxic" title="toxic"></div>
+        </div>
+        <div class="theme-row">
+          <div class="theme-btn" style="--btn-color: #4ec0e9" data-theme="ocean" title="ocean"></div>
+          <div class="theme-btn" style="--btn-color: #ff9966" data-theme="sunset" title="sunset"></div>
+          <div class="theme-btn" style="--btn-color: #99cc66" data-theme="forest" title="forest"></div>
+          <div class="theme-btn" style="--btn-color: #6666ff" data-theme="midnight" title="midnight"></div>
+          <div class="theme-btn" style="--btn-color: #ff66ff" data-theme="candy" title="candy"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="file-input">
+      <label for="musicFile" class="file-label">🎵 выбери свою музыку 🎵</label>
+      <input type="file" id="musicFile" accept="audio/*">
+    </div>
+
+    <div class="now-playing" id="nowPlaying">🎵 никто не играет 🎵</div>
+
+    <div style="text-align: center; margin: 10px 0;">
+      <span class="am-button" id="amButton">🔊 АМ АМ АМ (тест)</span>
+    </div>
+
+    <textarea id="inputText" placeholder="florpz, напиши что-нибудь..." rows="2"></textarea>
+    <div class="output-area" id="output">florpznost</div>
+
+    <div class="actions">
+      <button id="translateBtn">🔥 MELLSTROY 🔥</button>
+      <button id="copyBtn">📋 COPY</button>
+    </div>
+
+    <div class="music-controls">
+      <button class="music-btn" id="playMusicBtn">▶️ играть</button>
+      <button class="music-btn" id="pauseMusicBtn">⏸️ пауза</button>
+      <button class="music-btn" id="stopMusicBtn">⏹️ стоп</button>
+      <button class="music-btn" id="volumeUpBtn">🔊 громче</button>
+      <button class="music-btn" id="volumeDownBtn">🔉 тише</button>
+    </div>
+
+    <div class="rain-hint">💧 нажми на ник и пойдет дождь из смайликов 💧</div>
+
+    <div class="melldrops">
+      <span class="rain-trigger" data-name="хряк">🐗 хряк mellstroy</span>
+      <span class="rain-trigger" data-name="даня">⚡ даня(ислам)</span>
+      <span class="rain-trigger" data-name="феликс">🎮 феликс</span>
+      <span class="rain-trigger" data-name="алекс">🌀 алекс</span>
+      <span class="rain-trigger" data-name="тмил">🔥 тмил</span>
+      <span class="rain-trigger" data-name="янчик">🍑 янчик</span>
+      <span class="rain-trigger" data-name="кода">🤖 кода райлекс</span>
+      <span class="rain-trigger" data-name="поцелуй">👨🏿‍❤️‍💋‍👨🏿</span>
+      <span class="rain-trigger" data-name="беременный">🫄</span>
+    </div>
+
+    <footer>
+      <span>✧ by florpznost.mp3 ✧</span>
+      <span>florpz 🩸</span>
+    </footer>
+  </div>
+
+  <script>
+    (function() {
+      // Оптимизированная функция для тем
+      const themeBtns = document.querySelectorAll('.theme-btn');
+      const body = document.body;
+
+      function setTheme(themeName) {
+        body.setAttribute('data-theme', themeName);
+        // Сохраняем тему в localStorage
+        localStorage.setItem('mellstroy-theme', themeName);
+      }
+
+      // Загружаем сохраненную тему
+      const savedTheme = localStorage.getItem('mellstroy-theme');
+      if (savedTheme) {
+        setTheme(savedTheme);
+      }
+
+      themeBtns.forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          const theme = btn.getAttribute('data-theme');
+          setTheme(theme);
+          playAmSound();
+        });
+      });
+
+      // Кэшируем DOM элементы
+      const elements = {
+        input: document.getElementById('inputText'),
+        output: document.getElementById('output'),
+        translate: document.getElementById('translateBtn'),
+        copy: document.getElementById('copyBtn'),
+        secretTrigger: document.getElementById('secretTrigger'),
+        secretCorner: document.getElementById('secretCornerBtn'),
+        rainContainer: document.getElementById('rainContainer'),
+        musicNote: document.getElementById('musicNote'),
+        play: document.getElementById('playMusicBtn'),
+        pause: document.getElementById('pauseMusicBtn'),
+        stop: document.getElementById('stopMusicBtn'),
+        volumeUp: document.getElementById('volumeUpBtn'),
+        volumeDown: document.getElementById('volumeDownBtn'),
+        rainTriggers: document.querySelectorAll('.rain-trigger'),
+        musicFile: document.getElementById('musicFile'),
+        nowPlaying: document.getElementById('nowPlaying'),
+        amButton: document.getElementById('amButton')
+      };
+
+      // Функция для звука "ам"
+      function playAmSound() {
+        try {
+          const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+          
+          for (let i = 0; i < 3; i++) {
+            const osc = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+            
+            osc.type = 'sine';
+            osc.frequency.value = 200 + i * 50;
+            
+            gainNode.gain.setValueAtTime(0, audioContext.currentTime + i * 0.1);
+            gainNode.gain.linearRampToValueAtTime(0.1, audioContext.currentTime + i * 0.1 + 0.05);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + i * 0.1 + 0.2);
+            
+            osc.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+            
+            osc.start(audioContext.currentTime + i * 0.1);
+            osc.stop(audioContext.currentTime + i * 0.1 + 0.2);
+          }
+          
+          setTimeout(() => audioContext.close(), 1000);
+        } catch (e) {
+          console.log('Audio error:', e);
+        }
+      }
+
+      // Добавляем звук на все элементы
+      const clickableElements = [
+        elements.translate, elements.copy, elements.secretTrigger, 
+        elements.secretCorner, elements.play, elements.pause, 
+        elements.stop, elements.volumeUp, elements.volumeDown,
+        elements.musicNote, elements.amButton, ...elements.rainTriggers,
+        ...themeBtns, elements.input
+      ];
+
+      clickableElements.forEach(el => {
+        if (el) {
+          el.addEventListener('click', (e) => {
+            if (e.target !== elements.input) playAmSound();
+          });
+        }
+      });
+
+      // Тестовая кнопка
+      elements.amButton.addEventListener('click', () => {
+        for (let i = 0; i < 3; i++) {
+          setTimeout(playAmSound, i * 300);
+        }
+      });
+
+      // Секретная кнопка
+      elements.secretCorner.addEventListener('click', () => {
+        startRain('heavy');
+        elements.secretCorner.style.transform = 'scale(1.5)';
+        setTimeout(() => elements.secretCorner.style.transform = '', 200);
+      });
+
+      // Музыка
+      let audio = new Audio();
+      let currentVolume = 0.7;
+      audio.volume = currentVolume;
+
+      elements.musicFile.addEventListener('change', function(e) {
+        const file = e.target.files[0];
+        if (file) {
+          const url = URL.createObjectURL(file);
+          audio.src = url;
+          elements.nowPlaying.textContent = `🎵 играет: ${file.name}`;
+          elements.musicNote.textContent = '🎵 музыка загружена 🎵';
+        }
+      });
+
+      elements.play.addEventListener('click', () => audio.src && audio.play());
+      elements.pause.addEventListener('click', () => audio.pause());
+      elements.stop.addEventListener('click', () => {
+        audio.pause();
+        audio.currentTime = 0;
+      });
+      
+      elements.volumeUp.addEventListener('click', () => {
+        currentVolume = Math.min(1, currentVolume + 0.1);
+        audio.volume = currentVolume;
+      });
+      
+      elements.volumeDown.addEventListener('click', () => {
+        currentVolume = Math.max(0, currentVolume - 0.1);
+        audio.volume = currentVolume;
+      });
+
+      // Оптимизированный дождь
+      const emojis = ['🐷', '🐗', '🐖', '🐽', '⚡', '🎮', '🌀', '🔥', '🍑', '🤖', '👨🏿‍❤️‍💋‍👨🏿', '🫄'];
+      
+      function createRainDrop(emojiType = null) {
+        const emoji = document.createElement('div');
+        emoji.className = 'rain-emoji';
+        emoji.textContent = emojiType || emojis[Math.floor(Math.random() * emojis.length)];
+        emoji.style.left = Math.random() * window.innerWidth + 'px';
+        emoji.style.top = '-50px';
+        emoji.style.fontSize = (Math.random() * 2 + 1) + 'rem';
+        emoji.style.animationDuration = (Math.random() * 3 + 2) + 's';
+        
+        elements.rainContainer.appendChild(emoji);
+        
+        setTimeout(() => emoji.remove(), 5000);
+      }
+
+      function startRain(intensity = 'normal', customEmoji = null) {
+        const count = intensity === 'heavy' ? 50 : 30;
+        for (let i = 0; i < count; i++) {
+          setTimeout(() => createRainDrop(customEmoji), i * 30);
+        }
+      }
+
+      elements.rainTriggers.forEach(trigger => {
+        trigger.addEventListener('click', (e) => {
+          const name = trigger.getAttribute('data-name');
+          const emojiMap = {
+            'хряк': '🐗', 'даня': '⚡', 'феликс': '🎮', 'алекс': '🌀',
+            'тмил': '🔥', 'янчик': '🍑', 'кода': '🤖',
+            'поцелуй': '👨🏿‍❤️‍💋‍👨🏿', 'беременный': '🫄'
+          };
+          startRain('heavy', emojiMap[name]);
+          
+          trigger.style.transform = 'scale(1.2)';
+          setTimeout(() => trigger.style.transform = '', 200);
+        });
+      });
+
+      elements.secretTrigger.addEventListener('click', () => startRain());
+
+      // Функция перевода
+      function translate(text) {
+        if (!text.trim()) return "florpznost s ni4ego";
+        
+        return text.split(/(\s+)/).map(word => {
+          const pure = word.trim();
+          if (!pure) return word;
+          
+          const hasLetter = /[a-zA-Zа-яА-Я]/.test(pure);
+          if (!hasLetter) return pure + ' florpz';
+          
+          const isRussian = /[а-яА-ЯёЁ]/.test(pure);
+          const suffix = isRussian ? 'ность' : 'nost';
+          
+          if (isRussian && pure.toLowerCase().includes('флорпз')) return pure + 'ность';
+          if (!isRussian && pure.toLowerCase().includes('florpz')) return pure + 'nost s';
+          
+          return pure + suffix;
+        }).join('');
+      }
+
+      elements.translate.addEventListener('click', () => {
+        elements.output.textContent = translate(elements.input.value);
+      });
+
+      elements.copy.addEventListener('click', () => {
+        navigator.clipboard.writeText(elements.output.textContent);
+        alert('florpznost скопирован!');
+      });
+
+      elements.input.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+          e.preventDefault();
+          elements.translate.click();
+        }
+      });
+
+      // Инициализация
+      elements.input.value = 'florpz';
+      elements.output.textContent = 'florpznost s';
+    })();
+  </script>
+</body>
+</html>
